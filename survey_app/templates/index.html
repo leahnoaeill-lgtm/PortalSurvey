@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="text-align: center; padding: 3rem 2.5rem;">
+    <h2 style="margin-bottom: 1rem;">HME/Home Health Customer Discovery Survey</h2>
+    <p class="section-desc" style="max-width: 600px; margin: 0 auto 0.75rem;">
+        Help us understand the end-to-end patient journey at your organization &mdash; from prescription intake to ongoing compliance. Your answers will directly shape tools designed to make your work easier and improve patient outcomes.
+    </p>
+    <p style="color: var(--text-light); font-size: 0.85rem; margin-bottom: 2rem;">
+        All responses are confidential
+    </p>
+
+    <div style="text-align: left; max-width: 500px; margin: 0 auto 2rem;">
+        <h3 style="margin-bottom: 0.75rem;">Survey Sections</h3>
+        {% for section in sections %}
+        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+            <span style="width: 28px; height: 28px; background: var(--accent-light); color: var(--primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0;">{{ section.number }}</span>
+            <span style="font-size: 0.93rem;">{{ section.title }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <a href="{{ url_for('survey', section=0) }}" class="btn btn-primary" style="font-size: 1.05rem; padding: 0.85rem 2.5rem;">
+        Begin Survey &rarr;
+    </a>
+</div>
+{% endblock %}

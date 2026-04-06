@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Admin — Survey Responses{% endblock %}
+
+{% block extra_head %}
+<style>
+    .response-card {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    .response-header {
+        background: var(--accent-light);
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        user-select: none;
+    }
+    .response-header:hover {
+        background: #D0EDFA;
+    }
+    .response-header h3 {
+        margin: 0;
+        font-size: 1rem;
+    }
+    .response-body {
+        padding: 1.5rem;
+        display: none;
+    }
+    .response-body.open {
+        display: block;
+    }
+    .response-section {
+        margin-bottom: 1.5rem;
+    }
+    .response-section h4 {
+        color: var(--primary);
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .response-field {
+        margin-bottom: 0.75rem;
+    }
+    .response-field .q {
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: var(--text-light);
+    }
+    .response-field .a {
+        font-size: 0.93rem;
+        margin-top: 2px;
+        white-space: pre-wrap;
+    }
+    .a.empty {
+        color: #B0B0B0;
+        font-style: italic;
+    }
+    .stats-bar {
+        display: flex;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+    .stat {
+        background: var(--card);
+        border-radius: var(--radius);
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        flex: 1;
+        min-width: 150px;
+        text-align: center;
+    }
+    .stat .num {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+    .stat .label {
+        font-size: 0.8rem;
+        color: var(--text-light);
+        margin-top: 0.25rem;
+    }
+    .export-btn {
+        margin-bottom: 1.5rem;
+    }
+    .visitor-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+    .visitor-table th, .visitor-table td {
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+    .visitor-table th {
+        font-weight: 600;
+        color: var(--text-light);
+        font-size: 0.8rem;
+    }
+    .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .badge-yes { background: var(--success-light); color: var(--success); }
+    .badge-no { background: #FFF3E0; color: #E65100; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1rem;">Survey Responses</h2>
+
+<div class="stats-bar">
+    <div class="stat">
+        <div class="num">{{ total_visitors }}</div>
+        <div class="label">Total Visitors</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ submitted_visitors }}</div>
+        <div class="label">Completed Surveys</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ total_visitors - submitted_visitors }}</div>
+        <div class="label">Visited but Didn't Submit</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ '%d' | format((submitted_visitors / total_visitors * 100) if total_visitors > 0 else 0) }}%</div>
+        <div class="label">Completion Rate</div>
+    </div>
+</div>
+
+<div class="export-btn">
+    <a href="{{ url_for('admin_export') }}" class="btn btn-secondary" download>Export Excel (.xlsx)</a>
+</div>
+
+<!-- Visitor Log -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1rem;">Recent Visitors</h3>
+    {% if visitors | length == 0 %}
+    <p style="color: var(--text-light);">No visitors yet.</p>
+    {% else %}
+    <div style="overflow-x: auto;">
+        <table class="visitor-table">
+            <thead>
+                <tr>
+                    <th>IP Address</th>
+                    <th>Source</th>
+                    <th>First Visit</th>
+                    <th>Pages</th>
+                    <th>Time Spent</th>
+                    <th>Last Page</th>
+                    <th>Device</th>
+                    <th>Location/TZ</th>
+                    <th>Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in visitors %}
+                <tr>
+                    <td>{{ v.ip_address }}</td>
+                    <td>
+                        {% if v.utm_source %}
+                            {{ v.utm_source }}{% if v.utm_medium %} / {{ v.utm_medium }}{% endif %}
+                        {% else %}
+                            {{ v.referrer or 'Direct' }}
+                        {% endif %}
+                    </td>
+                    <td>{{ v.first_visit.strftime('%b %d, %Y %I:%M %p') if v.first_visit else '' }}</td>
+                    <td>{{ v.pages_viewed }}</td>
+                    <td>
+                        {% if v.total_time_seconds %}
+                            {% if v.total_time_seconds >= 60 %}
+                                {{ (v.total_time_seconds // 60) }}m {{ (v.total_time_seconds % 60) }}s
+                            {% else %}
+                                {{ v.total_time_seconds }}s
+                            {% endif %}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ v.last_page }}</td>
+                    <td>
+                        {% if v.platform %}
+                            {{ v.platform }}{% if v.is_touch %} (touch){% endif %}
+                            {% if v.screen_width %}<br>{{ v.screen_width }}x{{ v.screen_height }}{% endif %}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ v.timezone or '—' }}</td>
+                    <td>
+                        {% if v.submitted %}
+                            <span class="badge badge-yes">Yes</span>
+                        {% else %}
+                            <span class="badge badge-no">No</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% if responses | length == 0 %}
+<div class="card" style="text-align: center; padding: 3rem;">
+    <p style="color: var(--text-light);">No survey responses yet.</p>
+</div>
+{% endif %}
+
+{% for response in responses %}
+<div class="response-card">
+    <div class="response-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <h3>
+            {{ response.company_name or 'Anonymous' }}
+            {% if response.contact_name %} &mdash; {{ response.contact_name }}{% endif %}
+        </h3>
+        <span style="color: var(--text-light); font-size: 0.85rem;">
+            {{ response.submitted_at.strftime('%B %d, %Y at %I:%M %p') if response.submitted_at else 'Unknown date' }}
+        </span>
+    </div>
+    <div class="response-body">
+        {% for section in sections %}
+        <div class="response-section">
+            <h4>{{ section.number }}. {{ section.title }}</h4>
+            {% for field in section.fields %}
+            <div class="response-field">
+                <div class="q">{{ field.label }}</div>
+                {% set val = response[field.name] %}
+                {% if val and val != '[]' and val != 'null' %}
+                    {% if field.type in ['checkbox', 'ranking'] %}
+                        <div class="a">{{ val | replace('[', '') | replace(']', '') | replace('"', '') }}</div>
+                    {% else %}
+                        <div class="a">{{ val }}</div>
+                    {% endif %}
+                {% else %}
+                    <div class="a empty">No response</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+        <div class="response-section">
+            <h4>Contact Information</h4>
+            {% for field in contact_fields %}
+            <div class="response-field">
+                <div class="q">{{ field.label }}</div>
+                {% set val = response[field.name] %}
+                {% if field.name == 'followup_available' %}
+                    <div class="a">{{ 'Yes' if val else 'No' }}</div>
+                {% elif val %}
+                    <div class="a">{{ val }}</div>
+                {% else %}
+                    <div class="a empty">No response</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

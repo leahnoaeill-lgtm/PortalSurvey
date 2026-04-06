@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Thank You — Arc Connect Survey{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center; padding: 3rem 2.5rem;">
+    <div style="width: 64px; height: 64px; background: var(--success-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <h2 style="color: var(--success); margin-bottom: 0.75rem;">Thank You!</h2>
+    <p class="section-desc" style="max-width: 520px; margin: 0 auto 1.5rem;">
+        Your responses have been recorded successfully. Your insights will directly shape the development of the Arc Connect provider portal &mdash; tools designed to make home respiratory care easier and more efficient.
+    </p>
+    <p style="color: var(--text-light); font-size: 0.85rem; margin-bottom: 2rem;">
+        If you indicated availability for a follow-up conversation, a member of our team will reach out shortly.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Return to Home</a>
+</div>
+{% endblock %}

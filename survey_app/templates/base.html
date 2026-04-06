@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Arc Connect — HME Customer Discovery Survey{% endblock %}</title>
+    <style>
+        :root {
+            --primary: #2EA636;
+            --primary-light: #4CB848;
+            --accent: #4DB8E8;
+            --accent-light: #E6F6ED;
+            --bg: #F5F9F6;
+            --card: #FFFFFF;
+            --text: #1A2E1D;
+            --text-light: #5A7162;
+            --border: #D0E0D4;
+            --success: #2EA636;
+            --success-light: #E6F6ED;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1B8A24 0%, #3AAE3F 50%, #3DA8D5 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        header .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header .logo {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+        }
+
+        header .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+            padding: 2rem 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .section-desc {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-bar {
+            background: var(--border);
+            border-radius: 6px;
+            height: 8px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .progress-bar .fill {
+            background: linear-gradient(90deg, #4DB8E8, #2EA636);
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 0.25rem;
+        }
+
+        .field-group {
+            margin-bottom: 1.75rem;
+        }
+
+        label.field-label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            background: #FAFBFC;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0, 169, 224, 0.1);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .checkbox-group,
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .checkbox-group label,
+        .radio-group label {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-size: 0.93rem;
+        }
+
+        .checkbox-group label:hover,
+        .radio-group label:hover {
+            background: var(--accent-light);
+        }
+
+        .checkbox-group input,
+        .radio-group input {
+            margin-top: 3px;
+            flex-shrink: 0;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .ranking-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            background: #FAFBFC;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .ranking-item select {
+            width: 60px;
+            padding: 0.3rem;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            background: white;
+            accent-color: var(--primary);
+        }
+
+        .ranking-item span {
+            font-size: 0.93rem;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.75rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(11, 61, 145, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 1.5px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: var(--accent-light);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #1B5E20;
+        }
+
+        .section-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin: 1.5rem 0;
+        }
+
+        .section-nav a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            background: white;
+            color: var(--text-light);
+            border: 1.5px solid var(--border);
+            transition: all 0.15s;
+        }
+
+        .section-nav a:hover {
+            border-color: var(--accent);
+            color: var(--primary);
+        }
+
+        .section-nav a.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .contact-section {
+            border-top: 2px solid var(--accent-light);
+            margin-top: 2rem;
+            padding-top: 2rem;
+        }
+
+        .contact-section h3 {
+            color: var(--primary);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 640px) {
+            .card { padding: 1.25rem 1rem; }
+            main { padding: 1rem 0.75rem 3rem; }
+            header { padding: 1rem; }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="logo"><img src="{{ url_for('static', filename='ArcConnectIcon.png') }}" alt="Arc Connect"></div>
+            <div>
+                <h1>Arc Connect</h1>
+                <p>HME/Home Health Customer Discovery Survey</p>
+            </div>
+        </div>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <footer>
+        ABMRC, LLC &mdash; Arc Connect Platform | Confidential
+    </footer>
+    {% block extra_scripts %}{% endblock %}
+    <script>
+    (function() {
+        var visitId = {{ visit_id | default(0) }};
+        if (!visitId) return;
+
+        var pageStart = Date.now();
+
+        // Parse UTM params
+        var params = new URLSearchParams(window.location.search);
+
+        // Send client data on load
+        var payload = {
+            visit_id: visitId,
+            screen_width: screen.width,
+            screen_height: screen.height,
+            viewport_width: window.innerWidth,
+            viewport_height: window.innerHeight,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            language: navigator.language,
+            platform: navigator.platform,
+            is_touch: navigator.maxTouchPoints > 0,
+            color_depth: screen.colorDepth,
+            utm_source: params.get('utm_source') || '',
+            utm_medium: params.get('utm_medium') || '',
+            utm_campaign: params.get('utm_campaign') || '',
+            utm_term: params.get('utm_term') || '',
+            utm_content: params.get('utm_content') || '',
+            time_on_page_seconds: 0
+        };
+
+        fetch('/beacon', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+
+        // Send time-on-page when leaving
+        function sendTimeOnPage() {
+            payload.time_on_page_seconds = Math.round((Date.now() - pageStart) / 1000);
+            navigator.sendBeacon('/beacon', JSON.stringify(payload));
+        }
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'hidden') sendTimeOnPage();
+        });
+        window.addEventListener('beforeunload', sendTimeOnPage);
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Section {{ section.number }}: {{ section.title }} — Arc Connect Survey{% endblock %}
+
+{% block extra_head %}
+<script>
+    // Save form data to localStorage as user fills it out
+    function saveProgress() {
+        const form = document.getElementById('surveyForm');
+        const data = new FormData(form);
+        const saved = JSON.parse(localStorage.getItem('arcSurvey') || '{}');
+        for (const [key, value] of data.entries()) {
+            if (!saved[key]) saved[key] = [];
+            if (!saved[key].includes(value)) {
+                // For non-checkbox fields, replace; for checkbox, accumulate
+                const field = form.querySelector(`[name="${key}"]`);
+                if (field && (field.type === 'checkbox')) {
+                    if (!saved[key].includes(value)) saved[key].push(value);
+                } else {
+                    saved[key] = [value];
+                }
+            }
+        }
+        localStorage.setItem('arcSurvey', JSON.stringify(saved));
+    }
+
+    // Restore saved data on page load
+    function restoreProgress() {
+        const saved = JSON.parse(localStorage.getItem('arcSurvey') || '{}');
+        const form = document.getElementById('surveyForm');
+        for (const [key, values] of Object.entries(saved)) {
+            values.forEach(value => {
+                const fields = form.querySelectorAll(`[name="${key}"]`);
+                fields.forEach(field => {
+                    if (field.type === 'checkbox' || field.type === 'radio') {
+                        if (field.value === value) field.checked = true;
+                    } else if (field.tagName === 'SELECT') {
+                        field.value = value;
+                    } else {
+                        field.value = value;
+                    }
+                });
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', restoreProgress);
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Progress -->
+<div class="progress-label">
+    <span>Section {{ section.number }} of {{ total_sections }}</span>
+    <span>{{ ((section.number / total_sections) * 100) | int }}% complete</span>
+</div>
+<div class="progress-bar">
+    <div class="fill" style="width: {{ ((section.number / total_sections) * 100) | int }}%"></div>
+</div>
+
+<!-- Section navigation -->
+<div class="section-nav">
+    {% for s in sections %}
+    <a href="{{ url_for('survey', section=loop.index0) }}" class="{{ 'active' if loop.index0 == section_idx else '' }}" title="{{ s.title }}">{{ s.number }}</a>
+    {% endfor %}
+</div>
+
+<form id="surveyForm" method="POST" action="{{ url_for('submit') if is_last else '' }}" onchange="saveProgress()">
+    <div class="card">
+        <h2>Section {{ section.number }}: {{ section.title }}</h2>
+        {% if section.description %}
+        <p class="section-desc">{{ section.description }}</p>
+        {% endif %}
+
+        {% for field in section.fields %}
+        <div class="field-group">
+            <label class="field-label">{{ loop.index }}. {{ field.label }}</label>
+
+            {% if field.type == 'text' %}
+                <input type="text" name="{{ field.name }}" {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}>
+
+            {% elif field.type == 'textarea' %}
+                <textarea name="{{ field.name }}" {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}></textarea>
+
+            {% elif field.type == 'checkbox' %}
+                <div class="checkbox-group">
+                    {% for option in field.options %}
+                    <label>
+                        <input type="checkbox" name="{{ field.name }}" value="{{ option }}">
+                        <span>{{ option }}</span>
+                    </label>
+                    {% endfor %}
+                    <!-- Other text field if "Other" is an option -->
+                    {% if "Other" in field.options %}
+                    <input type="text" name="{{ field.name }}_other" placeholder="If Other, please specify..." style="margin-left: 2.4rem; width: calc(100% - 2.4rem);">
+                    {% endif %}
+                </div>
+
+            {% elif field.type == 'radio' %}
+                <div class="radio-group">
+                    {% for option in field.options %}
+                    <label>
+                        <input type="radio" name="{{ field.name }}" value="{{ option }}">
+                        <span>{{ option }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+            {% elif field.type == 'ranking' %}
+                <div class="ranking-group">
+                    {% for option in field.options %}
+                    <div class="ranking-item">
+                        <select name="{{ field.name }}" data-ranking="{{ option }}">
+                            <option value="">—</option>
+                            {% for i in range(1, field.options|length + 1) %}
+                            <option value="{{ option }}:::{{ i }}">{{ i }}</option>
+                            {% endfor %}
+                        </select>
+                        <span>{{ option }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if is_last %}
+        <!-- Contact Info -->
+        <div class="contact-section">
+            <h3>Contact Information</h3>
+            {% for field in contact_fields %}
+            <div class="field-group">
+                <label class="field-label">{{ field.label }}</label>
+                {% if field.type == 'text' %}
+                    <input type="text" name="{{ field.name }}">
+                {% elif field.type == 'radio' %}
+                    <div class="radio-group">
+                        {% for option in field.options %}
+                        <label>
+                            <input type="radio" name="{{ field.name }}" value="{{ option }}">
+                            <span>{{ option }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-buttons">
+        {% if section_idx > 0 %}
+        <a href="{{ url_for('survey', section=section_idx - 1) }}" class="btn btn-secondary">&larr; Previous</a>
+        {% else %}
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Home</a>
+        {% endif %}
+
+        {% if is_last %}
+        <button type="button" onclick="submitFullSurvey()" class="btn btn-success">Submit Survey &check;</button>
+        {% else %}
+        <a href="{{ url_for('survey', section=section_idx + 1) }}" class="btn btn-primary" onclick="saveProgress()">Next &rarr;</a>
+        {% endif %}
+    </div>
+</form>
+
+<script>
+function submitFullSurvey() {
+    // Collect ALL saved data from localStorage + current form
+    saveProgress();
+    const saved = JSON.parse(localStorage.getItem('arcSurvey') || '{}');
+
+    // Build a hidden form with all data
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ url_for("submit") }}';
+
+    for (const [key, values] of Object.entries(saved)) {
+        values.forEach(value => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = value;
+            form.appendChild(input);
+        });
+    }
+
+    // Also include current form data
+    const currentForm = document.getElementById('surveyForm');
+    const currentData = new FormData(currentForm);
+    for (const [key, value] of currentData.entries()) {
+        if (!saved[key] || !saved[key].includes(value)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = value;
+            form.appendChild(input);
+        }
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+
+    // Clear localStorage after submission
+    localStorage.removeItem('arcSurvey');
+}
+</script>
+{% endblock %}
